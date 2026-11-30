@@ -24,11 +24,12 @@ const KIT = [
     icon: FileText,
   },
   {
-    href: "/bot-kit/n8n-telegram-bot.json",
-    title: "Шаблон n8n",
-    text: "Путь 2: импортируйте в свой n8n, вставьте характер, токен Telegram и ключ Gemini.",
+    // свой файл: в шаблон уже вставлен характер этого бота (app/(platform)/app/bot/n8n.json/route.ts)
+    href: "/app/bot/n8n.json",
+    title: "Шаблон n8n с твоим характером",
+    text: "Путь 2: импортируй в свой n8n. Характер уже внутри — добавь токен Telegram и ключ Gemini.",
     icon: FileJson,
-    download: "n8n-telegram-bot.json",
+    download: "n8n-bot.json",
   },
 ] as const;
 
