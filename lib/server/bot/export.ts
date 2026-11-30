@@ -51,3 +51,51 @@ export function soulExportText(input: {
   );
   return `${parts.join("\n")}\n`;
 }
+
+// ---------- шаблон n8n с характером ученика ----------
+
+type N8nTemplate = {
+  name?: string;
+  nodes: { name: string; type: string; parameters?: Record<string, unknown> }[];
+  [key: string]: unknown;
+};
+
+const SETTINGS_NODE = "Настройки бота";
+const NOTE_NODE = "Как запустить";
+
+/** Текст поля soul в шаблоне n8n: характер, а следом справка и поля заявки — как бот работает на платформе. */
+export function n8nSoulText(input: { soul: string; knowledge: string; knowledgeEnabled: boolean; leadForm: LeadForm | null }): string {
+  const parts = [input.soul.trim()];
+  if (input.knowledgeEnabled && input.knowledge.trim()) {
+    parts.push(`СПРАВКА. Отвечай на вопросы только по ней. Чего в справке нет — честно скажи, что не знаешь.\n${input.knowledge.trim()}`);
+  }
+  if (input.leadForm) parts.push(`ЗАЯВКА. Спрашивай поля по одному.\n${leadFormText(input.leadForm)}`);
+  return parts.filter(Boolean).join("\n\n");
+}
+
+/**
+ * Шаблон n8n из набора «Забери бота с собой» с характером ученика вместо примера («тётя Фира»).
+ * Пустой характер — шаблон остаётся с примером. Токены и ключи в файл не попадают: их вводят в n8n.
+ */
+export function n8nTemplateFor<T extends N8nTemplate>(
+  template: T,
+  bot: { name: string; soul: string; knowledge: string; knowledgeEnabled: boolean; leadForm: LeadForm | null },
+): T {
+  const copy = structuredClone(template);
+  const soul = n8nSoulText(bot);
+  if (!soul) return copy;
+  const settings = copy.nodes.find((n) => n.name === SETTINGS_NODE);
+  const assignments = (settings?.parameters?.assignments as { assignments?: { name: string; value: string }[] } | undefined)?.assignments;
+  const field = assignments?.find((a) => a.name === "soul");
+  if (!field) return copy;
+  field.value = soul;
+  copy.name = `Бот «${bot.name}» (курс «ИИ-старт»)`.slice(0, 120);
+  const note = copy.nodes.find((n) => n.name === NOTE_NODE);
+  if (note?.parameters && typeof note.parameters.content === "string") {
+    note.parameters.content = note.parameters.content.replace(
+      /вставь свой «характер» в поле soul и свой chat id в owner_chat_id\./,
+      "твой «характер» уже стоит в поле soul. Вставь свой chat id в owner_chat_id.",
+    );
+  }
+  return copy;
+}
