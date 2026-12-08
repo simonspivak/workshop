@@ -16,6 +16,9 @@ const FILE_TYPES: Record<HomeworkExt, { mime: string; cls: FileClass }> = {
   docx: { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", cls: "document" },
   txt: { mime: "text/plain", cls: "document" },
   md: { mime: "text/markdown", cls: "document" },
+  // Страница (артефакт Claude). В Storage лежит как text/plain: хранилище не должно отдавать
+  // её как страницу. Смотрят её через /hw/{id} — в песочнице без доступа к кабинету.
+  html: { mime: "text/plain", cls: "document" },
   png: { mime: "image/png", cls: "image" },
   jpg: { mime: "image/jpeg", cls: "image" },
   jpeg: { mime: "image/jpeg", cls: "image" },
@@ -61,6 +64,8 @@ const ascii = (b: Uint8Array, from: number, to: number) => String.fromCharCode(.
 /** Первые байты файла совпадают с расширением. Для txt/md проверки нет (это просто текст). */
 export function headMatchesExt(head: Uint8Array, ext: HomeworkExt): boolean {
   if (ext === "txt" || ext === "md") return true;
+  // страница — текст: без нулевых байт и с тегом в начале (после BOM, пробелов и комментариев)
+  if (ext === "html") return !head.includes(0) && /^\s*</.test(new TextDecoder().decode(head).replace(/^\uFEFF/, ""));
   if (head.length < 12) return false;
   switch (ext) {
     case "pdf":

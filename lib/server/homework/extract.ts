@@ -6,7 +6,9 @@ import { readZip, type ZipEntry } from "./zip";
     pptx → ppt/slides/slideN.xml по порядку номеров, только <a:t> (текст фигур);
     docx → word/document.xml, только <w:t> (абзацы, таблицы);
     pdf  → unpdf (pdf.js без canvas, работает в Node и на Vercel);
-    txt, md → как есть.
+    txt, md → как есть;
+    html → исходник страницы без стилей, svg и data:-вставок (скрипты остаются: в артефактах
+           Claude текст страницы часто живёт в React-коде).
   Картинки, видео и звук модель не читает — такие работы ждут оценки ведущего.
   Текст режется до MAX_EXTRACT_CHARS — с запасом над тем, что модель читает (по частям,
   passes.ts: 10 частей по ~12 000 знаков), чтобы для очень длинного документа честно сказать
@@ -139,6 +141,21 @@ export function extractPlainText(bytes: Uint8Array): ExtractResult {
   return { ok: true, content: { text, slides: null, pages: null, truncated } };
 }
 
+/** Страница: модели — исходник без шума (стили, svg-рисунки, base64), пробелы схлопнуты. */
+export function extractHtml(bytes: Uint8Array): ExtractResult {
+  const raw = decoder.decode(bytes).replace(/\u0000/g, "");
+  const source = raw
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "<style>…</style>")
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, "<svg>…</svg>")
+    .replace(/data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi, "data:…")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\s*\n\s*/g, "\n")
+    .trim();
+  if (!source.replace(/<[^>]*>/g, "").trim()) return { ok: false, error: "empty" };
+  const { text, truncated } = cap(`Работа — HTML-страница. Ниже её исходный код.\n\n${source}`);
+  return { ok: true, content: { text, slides: null, pages: null, truncated } };
+}
+
 /** Текст работы по расширению файла. null — такой формат модель не читает (картинка, видео, звук). */
 export async function extractHomeworkText(bytes: Uint8Array, ext: HomeworkExt): Promise<ExtractResult | null> {
   switch (ext) {
@@ -151,6 +168,8 @@ export async function extractHomeworkText(bytes: Uint8Array, ext: HomeworkExt): 
     case "txt":
     case "md":
       return extractPlainText(bytes);
+    case "html":
+      return extractHtml(bytes);
     default:
       return null;
   }
