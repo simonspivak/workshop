@@ -83,6 +83,22 @@ const platformHeaders = [
 
 const studioHeaders = [{ key: "Content-Security-Policy", value: csp({ ffmpeg: true }) }];
 
+/*
+  /hw/{id} — сданная учеником HTML-страница (app/hw/[id]/route.ts). Скрипты в ней чужие, поэтому
+  CSP sandbox без allow-same-origin: у страницы «пустой» origin, до cookie и API кабинета она не
+  дотягивается. Заголовок задаётся здесь, а не в обработчике: правила next.config перекрывают
+  одноимённые заголовки ответа (проверено на next start).
+*/
+const homeworkPageHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value:
+      "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads; " +
+      "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+  },
+  { key: "Referrer-Policy", value: "no-referrer" },
+];
+
 const platformRoutes = ["/app", "/app/:path*", "/teach", "/teach/:path*", "/admin", "/admin/:path*", "/login", "/b/:path*", "/api/:path*"];
 
 const nextConfig: NextConfig = {
@@ -93,6 +109,7 @@ const nextConfig: NextConfig = {
       // Для одинаковых ключей побеждает последнее совпавшее правило
       ...platformRoutes.map((source) => ({ source, headers: platformHeaders })),
       { source: "/app/studio/:path*", headers: studioHeaders },
+      { source: "/hw/:path*", headers: homeworkPageHeaders },
     ];
   },
   partialPrefetching: true,

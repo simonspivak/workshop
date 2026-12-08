@@ -77,7 +77,7 @@ export const MAX_TEACHER_COMMENT = 2_000;
 export const MAX_HOMEWORK_LINK = 500;
 
 /** Расширения файлов, которые принимает домашка (тип определяется по расширению, не по браузеру). */
-export const HOMEWORK_EXTENSIONS = ["pdf", "pptx", "docx", "png", "jpg", "jpeg", "webp", "mp4", "mp3", "m4a", "wav", "txt", "md"] as const;
+export const HOMEWORK_EXTENSIONS = ["pdf", "pptx", "docx", "png", "jpg", "jpeg", "webp", "mp4", "mp3", "m4a", "wav", "txt", "md", "html"] as const;
 export type HomeworkExt = (typeof HOMEWORK_EXTENSIONS)[number];
 
 export const HOMEWORK_ACCEPT = HOMEWORK_EXTENSIONS.map((ext) => `.${ext}`).join(",");
@@ -99,7 +99,7 @@ export const homeworkStatusLabels: Record<HomeworkStatus, string> = {
 /** Коды ошибок сдачи домашки (дополняют messages.ts и generation-messages.ts). */
 export const homeworkErrorMessages = {
   homework_not_found: "Эта сдача не найдена. Обновите страницу.",
-  bad_file_type: "Такой файл не принимается. Подойдут: PDF, PPTX, DOCX, PNG, JPG, WEBP, MP4, MP3, M4A, WAV, TXT, MD.",
+  bad_file_type: "Такой файл не принимается. Подойдут: PDF, PPTX, DOCX, HTML, PNG, JPG, WEBP, MP4, MP3, M4A, WAV, TXT, MD.",
   file_too_large: "Файл больше 50 МБ. Сожмите его или загрузите в облако и сдайте ссылку.",
   upload_missing: "Файл не долетел до хранилища. Попробуйте ещё раз.",
   upload_failed: "Не удалось загрузить файл. Проверьте интернет и попробуйте ещё раз.",
@@ -131,8 +131,8 @@ export const MAX_GRADING_IMAGES = 6;
 
 /** Подписи в интерфейсе: что проверяет ИИ (зависят от AI_SEES_IMAGES). */
 export const HOMEWORK_FILE_HINT = AI_SEES_IMAGES
-  ? "PDF, PPTX, DOCX, TXT, MD, PNG, JPG, WEBP — проверит ИИ. MP4, MP3, M4A, WAV — оценит ведущий. До 50 МБ."
-  : "PDF, PPTX, DOCX, TXT, MD — проверит ИИ. PNG, JPG, WEBP, MP4, MP3, M4A, WAV — оценит ведущий. До 50 МБ.";
+  ? "PDF, PPTX, DOCX, HTML, TXT, MD, PNG, JPG, WEBP — проверит ИИ. MP4, MP3, M4A, WAV — оценит ведущий. До 50 МБ."
+  : "PDF, PPTX, DOCX, HTML, TXT, MD — проверит ИИ. PNG, JPG, WEBP, MP4, MP3, M4A, WAV — оценит ведущий. До 50 МБ.";
 export const GALLERY_AI_HINT = AI_SEES_IMAGES
   ? `ИИ посмотрит до ${MAX_GRADING_IMAGES} картинок. Видео он не смотрит: проверит, сколько клипов и какой они длины, а качество оценит ведущий.`
   : "ИИ не смотрит видео и картинки: он проверит, сколько их и какой они длины, а качество оценит ведущий.";

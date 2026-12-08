@@ -100,8 +100,10 @@ function aiNote(row: HomeworkRow): string | null {
  */
 export async function toHomeworkView(row: HomeworkRow, options: { revealHidden?: boolean } = {}): Promise<HomeworkView> {
   const path = row.status !== "uploading" ? row.storage_path : null;
+  // страницу открываем через /hw/{id} (песочница), а не ссылкой на сырой файл в Storage
+  const page = row.kind === "file" && extOfPath(path) === "html";
   const [signed, attachments] = await Promise.all([
-    path ? signMediaPaths([path]) : null,
+    path && !page ? signMediaPaths([path]) : null,
     loadAttachments(row.user_id, row.attachments, { revealHidden: options.revealHidden ?? false }),
   ]);
   const feedback = row.status === "graded" && row.ai_score !== null ? feedbackOf(row.ai_feedback) : null;
@@ -113,7 +115,7 @@ export async function toHomeworkView(row: HomeworkRow, options: { revealHidden?:
     fileName: row.file_name,
     mime: row.mime,
     sizeBytes: row.size_bytes,
-    fileUrl: path ? (signed?.get(path) ?? null) : null,
+    fileUrl: path ? (page ? htmlPageHref(row.id) : (signed?.get(path) ?? null)) : null,
     linkUrl: row.link_url,
     text: row.kind === "text" ? row.text_body : null,
     note: row.kind === "text" ? null : row.text_body,
@@ -166,6 +168,27 @@ async function loadForViewer(user: SessionUser, id: string): Promise<HomeworkRow
     return null;
   }
   return row;
+}
+
+/** Адрес просмотра сданной HTML-страницы (app/hw/[id]/route.ts). */
+export function htmlPageHref(id: string): string {
+  return `/hw/${id}`;
+}
+
+/**
+ * Сданная HTML-страница для просмотра: автор, ведущий его группы или админ. null — нет такой
+ * сдачи, чужая, не страница или файл не читается.
+ */
+export async function loadHtmlPage(user: SessionUser, id: string): Promise<{ html: Uint8Array; fileName: string | null } | null> {
+  if (!isUuid(id)) return null;
+  const row = await loadForViewer(user, id);
+  if (!row || row.kind !== "file" || row.status === "uploading" || !row.storage_path || extOfPath(row.storage_path) !== "html") return null;
+  const { data, error } = await createAdminClient().storage.from(MEDIA_BUCKET).download(row.storage_path);
+  if (error || !data) {
+    console.error("homework.loadHtmlPage: download failed", { message: error?.message });
+    return null;
+  }
+  return { html: new Uint8Array(await data.arrayBuffer()), fileName: row.file_name };
 }
 
 // ---------- проверка с бюджетом ----------
